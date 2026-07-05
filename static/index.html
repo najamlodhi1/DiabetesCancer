@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cancer/Diabetes Prediction Chatbot</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        #chat {
+            width: 80%;
+            max-width: 600px;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            height: 80%;
+            position: relative;
+        }
+
+        #header {
+            position: sticky;
+            top: 0;
+            background-color: #007bff;
+            color: white;
+            padding: 10px;
+            text-align: center;
+            border-radius: 10px 10px 0 0;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        #messages {
+            overflow-y: auto;
+            flex-grow: 1;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+        }
+
+        .message {
+            padding: 10px;
+            margin: 5px;
+            border-radius: 5px;
+            max-width: 80%;
+        }
+
+        .user-message {
+            background-color: #d0e6f1;
+            align-self: flex-end;
+        }
+
+        .bot-message {
+            background-color: #e9ecef;
+            align-self: flex-start;
+        }
+
+        #user-input {
+            display: flex;
+            gap: 10px;
+        }
+
+        #user-input input {
+            flex-grow: 1;
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+
+        #user-input button {
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        #user-input button:hover {
+            background-color: #0056b3;
+        }
+
+        #loading {
+            display: none;
+            text-align: center;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div id="chat">
+        <div id="header">Cancer/Diabetes Prediction Chatbot</div>
+        <div id="messages">
+            <div class="message bot-message">Hello! Type "Hello" to start.</div>
+        </div>
+        <div id="loading">Processing...</div>
+        <div id="user-input">
+            <input type="text" id="user-message" placeholder="Type your message..." />
+            <button onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+
+    <script>
+        let state = {}; // To store the user's responses
+
+        const featureRanges = {
+            cancer: {
+                'Clump Thickness': [1, 10],
+                'Uniformity of Cell Size': [1, 10],
+                'Uniformity of Cell Shape': [1, 10],
+                'Marginal Adhesion': [1, 10],
+                'Single Epithelial Cell Size': [1, 10],
+                'Bare Nuclei': [1, 10],
+                'Bland Chromatin': [1, 10],
+                'Normal Nucleoli': [1, 10],
+                'Mitoses': [1, 10]
+            },
+            diabetes: {
+                'Age': [18, 120],
+                'Gender': [0, 1],
+                'BMI': [10, 60],
+                'Chol': [100, 500],
+                'TG': [30, 400],
+                'HDL': [20, 100],
+                'LDL': [50, 300],
+                'Cr': [0.5, 2.5],
+                'BUN': [5, 30]
+            }
+        };
+
+        function sendMessage() {
+            let userMessage = document.getElementById('user-message').value.trim();
+            if (!userMessage) return;
+
+            appendMessage(userMessage, 'user');
+            document.getElementById('user-message').value = '';
+            processMessage(userMessage.toLowerCase());
+        }
+
+        function appendMessage(message, sender) {
+            const messageDiv = document.createElement('div');
+            messageDiv.classList.add('message', sender === 'user' ? 'user-message' : 'bot-message');
+            messageDiv.textContent = message;
+            document.getElementById('messages').appendChild(messageDiv);
+            document.getElementById('messages').scrollTop = document.getElementById('messages').scrollHeight;
+        }
+
+        function toggleLoading(show) {
+            document.getElementById('loading').style.display = show ? 'block' : 'none';
+        }
+
+        function processMessage(message) {
+            console.log("Processing message:", message);
+        
+            if (message === "hello") {
+                botResponse("Which disease would you like to predict? Type 'Cancer' or 'Diabetes'.");
+                state.stage = 'disease';
+            } else if (state.stage === 'disease') {
+                if (message === 'cancer' || message === 'diabetes') {
+                    state.disease = message;
+                    askFeatures(message);
+                } else {
+                    botResponse("Please type 'Cancer' or 'Diabetes'.");
+                }
+            } else if (state.stage === 'features') {
+                const features = state.features || {};
+                const featureName = state.featureName;
+        
+                // Ensure the input is a valid number
+                const value = parseFloat(message);
+                if (isNaN(value)) {
+                    botResponse(`Invalid input for ${featureName}. Please enter a numeric value.`);
+                    return;
+                }
+        
+                features[featureName] = value;
+        
+                if (!isValidFeature(featureName, value)) {
+                    botResponse(`Please enter a valid value for ${featureName}.`);
+                    return;
+                }
+        
+                state.features = features;
+                const nextFeature = getNextFeature(featureName);
+        
+                if (nextFeature) {
+                    state.featureName = nextFeature;
+                    botResponse(`Enter the value for ${nextFeature}:`);
+                } else {
+                    submitPrediction();
+                }
+            }
+        }
+        
+
+        function askFeatures(disease) {
+            state.stage = 'features';
+            state.features = {};
+            state.featureName = Object.keys(featureRanges[disease])[0];
+            botResponse(`Enter the value for ${state.featureName}:`);
+        }
+
+        function isValidFeature(feature, value) {
+            const ranges = featureRanges[state.disease];
+            const [min, max] = ranges[feature];
+            return value >= min && value <= max;
+        }
+
+        function getNextFeature(currentFeature) {
+            const features = Object.keys(featureRanges[state.disease]);
+            const currentIndex = features.indexOf(currentFeature);
+            return features[currentIndex + 1];
+        }
+
+        function submitPrediction() {
+            toggleLoading(true);
+            fetch('/predict', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    disease: state.disease,
+                    features: state.features
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                toggleLoading(false);
+                if (data.result === 'Error') {
+                    botResponse(`Error: ${data.message}`);
+                } else {
+                    botResponse(`Prediction result: ${data.result}`);
+                }
+            })
+            .catch(error => {
+                toggleLoading(false);
+                console.error("Error submitting prediction:", error);
+                botResponse("There was an error processing your prediction.");
+            });
+        }
+
+        function botResponse(message) {
+            appendMessage(message, 'bot');
+        }
+    </script>
+</body>
+</html>

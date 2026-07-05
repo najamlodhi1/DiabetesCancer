@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enter Features</title>
+</head>
+<body>
+    <h1>Enter Features for {{ disease.capitalize() }} Prediction</h1>
+    <form action="/predict" method="POST">
+        <input type="hidden" name="disease" value="{{ disease }}">
+        {% for feature in features %}
+            <label for="{{ feature }}">{{ feature }}:</label>
+            <input type="text" id="{{ feature }}" name="{{ feature }}" required><br><br>
+        {% endfor %}
+        <button type="submit">Predict</button>
+    </form>
+</body>
+</html>

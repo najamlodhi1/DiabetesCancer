@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Select Disease</title>
+</head>
+<body>
+    <h1>Select Disease for Prediction</h1>
+    <form action="/ask_features" method="POST">
+        <label for="disease">Choose Disease: </label>
+        <select id="disease" name="disease" required>
+            <option value="cancer">Cancer</option>
+            <option value="diabetes">Diabetes</option>
+        </select>
+        <button type="submit">Next</button>
+    </form>
+</body>
+</html>
